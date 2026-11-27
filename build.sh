@@ -36,6 +36,27 @@ cp -r "$CUPSD_SRC/luci-app-cupsd" package/custom/
 # （那是个 PKG_NAME:=cups 的同名包，会和 immortalwrt/packages 的 utils/cups 撞名）
 ls -d package/custom/luci-app-cupsd
 
+echo "==> [2.6/6] 修 Argon 的虚拟依赖（否则整包被 kconfig 静默剔除）"
+ARGON_MK=feeds/luci/themes/luci-theme-argon/Makefile
+if [ -f "$ARGON_MK" ]; then
+  echo "    原: $(grep '^LUCI_DEPENDS' $ARGON_MK)"
+  sed -i 's/^LUCI_DEPENDS:=+wget-any/LUCI_DEPENDS:=+wget-ssl/' "$ARGON_MK"
+  echo "    改: $(grep '^LUCI_DEPENDS' $ARGON_MK)"
+else
+  echo "!! 没找到 $ARGON_MK"
+fi
+
+echo "==> [2.7/6] 注入 Argon 为默认主题（uci-defaults）"
+mkdir -p files/etc/uci-defaults
+cat > files/etc/uci-defaults/99-argon-default-theme <<'AEOF'
+#!/bin/sh
+[ -d /www/luci-static/argon ] || exit 0
+uci -q set luci.main.mediaurlbase='/luci-static/argon'
+uci -q commit luci
+exit 0
+AEOF
+chmod +x files/etc/uci-defaults/99-argon-default-theme
+
 echo "==> [3/6] 写入 seed 配置"
 cp -f "$SEED" .config
 
@@ -64,7 +85,16 @@ for k in \
   CONFIG_PACKAGE_nss-firmware=y \
   CONFIG_PACKAGE_nss-firmware-ipq60xx=y \
   CONFIG_PACKAGE_kmod-nss-wifi-drv=y \
-  CONFIG_PACKAGE_miniupnpd-nftables=y ; do
+  CONFIG_PACKAGE_miniupnpd-nftables=y \
+  CONFIG_PACKAGE_luci-theme-argon=y \
+  CONFIG_PACKAGE_luci-i18n-argon-config-zh-cn=y \
+  CONFIG_PACKAGE_luci-app-firewall=y \
+  CONFIG_PACKAGE_luci-app-package-manager=y \
+  CONFIG_PACKAGE_qca-ppe-qos=y \
+  CONFIG_PACKAGE_fullconenat-sonic=y \
+  CONFIG_PACKAGE_wpad-openssl=y \
+  CONFIG_PACKAGE_kmod-ath11k=y \
+  CONFIG_PACKAGE_ipq-wifi-jdcloud_re-ss-01=y ; do
   if grep -qx "$k" .config; then
     echo "    OK   $k"
   else

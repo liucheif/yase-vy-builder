@@ -36,14 +36,26 @@ cp -r "$CUPSD_SRC/luci-app-cupsd" package/custom/
 # （那是个 PKG_NAME:=cups 的同名包，会和 immortalwrt/packages 的 utils/cups 撞名）
 ls -d package/custom/luci-app-cupsd
 
-echo "==> [2.6/6] 修 Argon 的虚拟依赖（否则整包被 kconfig 静默剔除）"
+echo "==> [2.6/6] 修两处会让包被 kconfig 静默剔除的依赖"
+# Argon：+wget-any 是 wget 的 PROVIDES 虚拟名，kconfig 解析不了 → 整包消失
 ARGON_MK=feeds/luci/themes/luci-theme-argon/Makefile
 if [ -f "$ARGON_MK" ]; then
-  echo "    原: $(grep '^LUCI_DEPENDS' $ARGON_MK)"
+  echo "    argon 原: $(grep '^LUCI_DEPENDS' $ARGON_MK)"
   sed -i 's/^LUCI_DEPENDS:=+wget-any/LUCI_DEPENDS:=+wget-ssl/' "$ARGON_MK"
-  echo "    改: $(grep '^LUCI_DEPENDS' $ARGON_MK)"
+  echo "    argon 改: $(grep '^LUCI_DEPENDS' $ARGON_MK)"
 else
   echo "!! 没找到 $ARGON_MK"
+fi
+
+# kmod-usb-printer：DEPENDS:=printer-support 没有 + 前缀，是历史遗留的无效符号
+# 导致这个包永远无法被选中；改成实包 kmod-usb-core
+USB_MK=package/kernel/linux/modules/usb.mk
+if [ -f "$USB_MK" ]; then
+  echo "    usb-printer 原: $(grep -A2 'KernelPackage/usb-printer$' $USB_MK | grep DEPENDS)"
+  sed -i 's/^\tDEPENDS:=printer-support$/\tDEPENDS:=+kmod-usb-core/' "$USB_MK"
+  echo "    usb-printer 改: $(grep -A2 'KernelPackage/usb-printer$' $USB_MK | grep DEPENDS)"
+else
+  echo "!! 没找到 $USB_MK"
 fi
 
 echo "==> [2.7/6] 注入 Argon 为默认主题（uci-defaults）"
@@ -94,7 +106,21 @@ for k in \
   CONFIG_PACKAGE_fullconenat-sonic=y \
   CONFIG_PACKAGE_wpad-openssl=y \
   CONFIG_PACKAGE_kmod-ath11k=y \
-  CONFIG_PACKAGE_ipq-wifi-jdcloud_re-ss-01=y ; do
+  CONFIG_PACKAGE_ipq-wifi-jdcloud_re-ss-01=y \
+  CONFIG_PACKAGE_luci-i18n-smartdns-zh-cn=y \
+  CONFIG_PACKAGE_luci-i18n-nlbwmon-zh-cn=y \
+  CONFIG_PACKAGE_luci-i18n-eqos-zh-cn=y \
+  CONFIG_PACKAGE_luci-i18n-autoreboot-zh-cn=y \
+  CONFIG_PACKAGE_luci-i18n-filemanager-zh-cn=y \
+  CONFIG_PACKAGE_luci-i18n-arpbind-zh-cn=y \
+  CONFIG_PACKAGE_luci-i18n-ttyd-zh-cn=y \
+  CONFIG_PACKAGE_luci-i18n-upnp-zh-cn=y \
+  CONFIG_PACKAGE_luci-i18n-firewall-zh-cn=y \
+  CONFIG_PACKAGE_luci-i18n-package-manager-zh-cn=y \
+  CONFIG_PACKAGE_luci-i18n-qca-ppe-qos-zh-cn=y \
+  CONFIG_PACKAGE_luci-i18n-fullconenat-sonic-zh-cn=y \
+  CONFIG_PACKAGE_luci-i18n-router-tool-zh-cn=y \
+  CONFIG_LUCI_LANG_zh_Hans=y ; do
   if grep -qx "$k" .config; then
     echo "    OK   $k"
   else

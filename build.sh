@@ -26,6 +26,16 @@ FEOF
 ./scripts/feeds update -a
 ./scripts/feeds install -a
 
+echo "==> [2.5/6] 引入 luci-app-cupsd（上游 feed 无此包，用 sirpdboy 的）"
+CUPSD_SRC=/tmp/cupsd-src
+rm -rf "$CUPSD_SRC" package/custom/luci-app-cupsd
+git clone --depth 1 https://github.com/sirpdboy/luci-app-cupsd.git "$CUPSD_SRC"
+mkdir -p package/custom
+cp -r "$CUPSD_SRC/luci-app-cupsd" package/custom/
+# 注意：只拷 luci-app-cupsd 这一个目录，不拷 sirpdboy 自带的 cups 本体
+# （那是个 PKG_NAME:=cups 的同名包，会和 immortalwrt/packages 的 utils/cups 撞名）
+ls -d package/custom/luci-app-cupsd
+
 echo "==> [3/6] 写入 seed 配置"
 cp -f "$SEED" .config
 
@@ -46,7 +56,15 @@ for k in \
   CONFIG_PACKAGE_luci-app-upnp=y \
   CONFIG_PACKAGE_luci-app-qca-ppe-qos=y \
   CONFIG_PACKAGE_luci-app-fullconenat-sonic=y \
-  CONFIG_PACKAGE_luci-app-router-tool=y ; do
+  CONFIG_PACKAGE_luci-app-router-tool=y \
+  CONFIG_PACKAGE_cups=y \
+  CONFIG_PACKAGE_cups-client=y \
+  CONFIG_PACKAGE_luci-app-cupsd=y \
+  CONFIG_PACKAGE_kmod-usb-printer=y \
+  CONFIG_PACKAGE_nss-firmware=y \
+  CONFIG_PACKAGE_nss-firmware-ipq60xx=y \
+  CONFIG_PACKAGE_kmod-nss-wifi-drv=y \
+  CONFIG_PACKAGE_miniupnpd-nftables=y ; do
   if grep -qx "$k" .config; then
     echo "    OK   $k"
   else

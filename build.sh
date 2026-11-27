@@ -51,9 +51,18 @@ fi
 # 导致这个包永远无法被选中；改成实包 kmod-usb-core
 USB_MK=package/kernel/linux/modules/usb.mk
 if [ -f "$USB_MK" ]; then
-  echo "    usb-printer 原: $(grep -A2 'KernelPackage/usb-printer$' $USB_MK | grep DEPENDS)"
-  sed -i 's/^\tDEPENDS:=printer-support$/\tDEPENDS:=+kmod-usb-core/' "$USB_MK"
-  echo "    usb-printer 改: $(grep -A2 'KernelPackage/usb-printer$' $USB_MK | grep DEPENDS)"
+  python3 - "$USB_MK" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+old, new = 'DEPENDS:=printer-support', 'DEPENDS:=+kmod-usb-core'
+if old not in s:
+    print("    !! usb.mk 里没找到 printer-support 依赖")
+else:
+    open(p, 'w').write(s.replace(old, new, 1))
+    print("    usb-printer 依赖已改为 +kmod-usb-core")
+PY
+  grep -A3 'KernelPackage/usb-printer$' "$USB_MK" | grep DEPENDS
 else
   echo "!! 没找到 $USB_MK"
 fi
@@ -129,7 +138,8 @@ for k in \
   fi
 done
 if [ "$MISS" -gt 0 ]; then
-  echo "!! 有 $MISS 项没落到 .config，继续编译会缺插件"
+  echo "!! 有 $MISS 项没落到 .config —— 直接终止，不浪费 1 小时去编缺包的固件"
+  exit 1
 fi
 
 echo "==> [6/6] 开始编译（-j$(nproc)）"

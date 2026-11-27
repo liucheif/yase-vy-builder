@@ -1,5 +1,16 @@
 # 亚瑟 RE-SS-01 固件 · 基于 VIKINGYFY/immortalwrt（内核 6.18）
 
+**构建时间：2026-11-28 05:29（北京时间）**
+**源仓库：VIKINGYFY/immortalwrt @ owrt，KERNEL_PATCHVER 6.18**
+**Run：46063626529**
+
+| 文件 | 体积 | MD5 |
+|---|---|---|
+| `vy-yase-RE-SS-01-6.18-factory.bin` | 24 MB | `56b0ebe15f9d801e2d6c8c7eb7b5c87a` |
+| `vy-yase-RE-SS-01-6.18-sysupgrade.bin` | 24 MB | `0413087a24a4a70f625e50c62f5b2cca` |
+| `vy-yase-RE-SS-01-6.18-manifest.txt` | 9.2 KB | 303 个包 |
+
+
 ## 一、适用机型
 
 **京东云亚瑟 AX3000Pro（RE-SS-01 / IPQ6000）** 专用。
